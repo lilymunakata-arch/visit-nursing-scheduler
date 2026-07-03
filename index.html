@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>勤務希望・訪問スケジュール 集約フォーム</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="title-row">
+          <span class="title-bar"></span>
+          <h1>勤務希望・訪問スケジュール 集約フォーム</h1>
+        </div>
+        <p>月ごとのカレンダーで日付をクリックして入力できます。時間帯は9:00〜21:00を1時間単位で設定します。</p>
+      </header>
+
+      <nav class="tabs" aria-label="メニュー">
+        <button class="tab active" type="button" data-view="staff"><span aria-hidden="true">♙</span>スタッフ入力</button>
+        <button class="tab" type="button" data-view="client"><span aria-hidden="true">♧</span>利用者入力</button>
+        <button class="tab" type="button" data-view="summary"><span aria-hidden="true">▦</span>管理者ビュー</button>
+        <button class="tab" type="button" data-view="settings"><span aria-hidden="true">◇</span>チーム設定</button>
+      </nav>
+
+      <section id="staffView" class="panel view active">
+        <div class="form-grid three">
+          <label>
+            スタッフを選択
+            <select id="staffSelect"></select>
+          </label>
+          <label>
+            スタッフ氏名
+            <input id="staffName" type="text" placeholder="例）山田 花子" />
+          </label>
+          <label>
+            所属チーム
+            <select id="staffTeam"></select>
+          </label>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot empty"></i>未入力</span>
+          <span><i class="dot work"></i>勤務可</span>
+          <span><i class="dot off"></i>勤務不可</span>
+        </div>
+
+        <section class="month-card">
+          <div class="month-head">
+            <div class="month-nav">
+              <button id="prevMonthStaff" class="icon-button" type="button" title="前月">‹</button>
+              <h2 id="staffMonthLabel"></h2>
+              <button id="nextMonthStaff" class="icon-button" type="button" title="翌月">›</button>
+            </div>
+            <label class="month-memo">
+              月メモ
+              <textarea id="staffMonthMemo" rows="2" placeholder="勤務希望"></textarea>
+            </label>
+          </div>
+          <div class="weekdays">
+            <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+          </div>
+          <div id="staffCalendar" class="calendar"></div>
+        </section>
+
+        <div class="bulk-row">
+          <strong>この日を一括操作：</strong>
+          <button class="ghost-button" type="button" data-staff-day="ok">終日 ○ にする</button>
+          <button class="ghost-button" type="button" data-staff-day="ng">終日 × にする</button>
+          <button class="ghost-button" type="button" data-staff-day="clear">× クリア</button>
+        </div>
+
+        <section class="day-editor">
+          <h3 id="staffSelectedDate"></h3>
+          <div id="staffHourSlots" class="hour-slots"></div>
+        </section>
+
+        <label class="memo">
+          備考（自由記述・任意）
+          <textarea id="staffMemo" rows="3" placeholder="例）来月10日は終日不可、など"></textarea>
+        </label>
+
+        <button id="saveStaff" class="save-button ready" type="button">保存する</button>
+      </section>
+
+      <section id="clientView" class="panel view">
+        <div class="form-grid three">
+          <label>
+            利用者を選択
+            <select id="clientSelect"></select>
+          </label>
+          <label>
+            利用者氏名
+            <input id="clientName" type="text" placeholder="例）田中様" />
+          </label>
+          <label>
+            所属チーム
+            <select id="clientTeam"></select>
+          </label>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot empty"></i>未入力</span>
+          <span><i class="dot possible"></i>訪問OK</span>
+          <span><i class="dot off"></i>訪問NG</span>
+          <span><i class="mark-sample work-mark"></i>仕事</span>
+          <span><i class="mark-sample rest-mark"></i>休み</span>
+          <span><i class="mark-sample outing-mark"></i>外出</span>
+          <span><i class="mark-sample stay-mark"></i>外泊</span>
+        </div>
+
+        <section class="month-card">
+          <div class="month-head">
+            <div class="month-nav">
+              <button id="prevMonthClient" class="icon-button" type="button" title="前月">‹</button>
+              <h2 id="clientMonthLabel"></h2>
+              <button id="nextMonthClient" class="icon-button" type="button" title="翌月">›</button>
+            </div>
+            <label class="month-memo">
+              月メモ
+              <textarea id="clientMonthMemo" rows="2" placeholder="訪問希望"></textarea>
+            </label>
+          </div>
+          <div class="weekdays">
+            <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+          </div>
+          <div id="clientCalendar" class="calendar"></div>
+        </section>
+
+        <div class="bulk-row">
+          <strong>この日を一括操作：</strong>
+          <button class="ghost-button" type="button" data-client-day="ok">終日 ○ にする</button>
+          <button class="ghost-button" type="button" data-client-day="ng">終日 × にする</button>
+          <button class="ghost-button" type="button" data-client-day="clear">× クリア</button>
+        </div>
+
+        <div class="mark-row">
+          <strong>この日のマーク：</strong>
+          <button type="button" data-client-mark="work">仕事</button>
+          <button type="button" data-client-mark="rest">休み</button>
+          <button type="button" data-client-mark="outing">外出</button>
+          <button type="button" data-client-mark="stay">外泊</button>
+          <button type="button" data-client-mark="clear">クリア</button>
+        </div>
+
+        <section class="day-editor">
+          <h3 id="clientSelectedDate"></h3>
+          <div id="clientHourSlots" class="hour-slots"></div>
+        </section>
+
+        <label class="memo">
+          備考（自由記述・任意）
+          <textarea id="clientMemo" rows="3" placeholder="例）午前中は受診のため不可、など"></textarea>
+        </label>
+
+        <button id="saveClient" class="save-button ready" type="button">保存する</button>
+      </section>
+
+      <section id="summaryView" class="panel view">
+        <div class="admin-head">
+          <div>
+            <p class="subhead">管理者ビュー</p>
+            <h2 id="summaryMonthLabel"></h2>
+          </div>
+          <div class="admin-actions">
+            <button id="exportCsv" class="ghost-button" type="button">CSV出力</button>
+            <button id="printPage" class="ghost-button" type="button">印刷</button>
+          </div>
+        </div>
+        <div id="summaryTable" class="admin-board"></div>
+      </section>
+
+      <section id="settingsView" class="panel view">
+        <div class="settings-grid">
+          <section class="team-settings-card">
+            <h2>チーム</h2>
+            <div id="teamList" class="pill-list"></div>
+            <div class="inline-add">
+              <input id="newTeam" type="text" placeholder="例）Aチーム" />
+              <button id="addTeam" class="ghost-button" type="button">追加</button>
+            </div>
+          </section>
+          <section class="member-settings-card">
+            <h2>メンバー</h2>
+            <div id="assignmentList" class="assignment-list"></div>
+            <button id="resetSample" class="danger-button" type="button">サンプルに戻す</button>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
