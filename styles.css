@@ -309,7 +309,6 @@ textarea {
 
 .icon-button,
 .ghost-button,
-.save-button,
 .danger-button {
   min-height: 44px;
   border-radius: 10px;
@@ -333,19 +332,6 @@ textarea {
 .danger-button {
   color: #934738;
   border-color: #e4c2bb;
-}
-
-.save-button {
-  width: 154px;
-  background: #efdae8;
-  color: #fff;
-  border-color: #efdae8;
-  margin-top: 26px;
-}
-
-.save-button.ready {
-  background: var(--line-strong);
-  border-color: var(--line-strong);
 }
 
 .quick-panels {

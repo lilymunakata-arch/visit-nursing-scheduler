@@ -656,7 +656,7 @@ function applyRoleView() {
   }
 }
 
-function savePerson(type) {
+function syncPersonInput(type) {
   ensurePerson(type);
   const person = type === "staff" ? currentStaff() : currentClient();
   person.name = type === "staff" ? el.staffName.value || person.name : el.clientName.value || person.name;
@@ -671,8 +671,6 @@ function savePerson(type) {
   state[memoStoreName][person.id] ||= {};
   state[memoStoreName][person.id][state.month] = monthMemoText;
   persist();
-  render();
-  showToast(type === "staff" ? "スタッフ入力を保存しました" : "利用者入力を保存しました");
 }
 
 function exportCsv() {
@@ -762,14 +760,28 @@ function bind() {
   });
   el.staffSelect.addEventListener("change", (event) => {
     state.activeStaffId = event.target.value;
+    persist();
     render();
   });
   el.clientSelect.addEventListener("change", (event) => {
     state.activeClientId = event.target.value;
+    persist();
     render();
   });
-  document.querySelector("#saveStaff").addEventListener("click", () => savePerson("staff"));
-  document.querySelector("#saveClient").addEventListener("click", () => savePerson("client"));
+  [el.staffName, el.staffTeam, el.staffMemo, el.staffMonthMemo].forEach((input) => {
+    input.addEventListener("input", () => syncPersonInput("staff"));
+    input.addEventListener("change", () => {
+      syncPersonInput("staff");
+      renderSelects();
+    });
+  });
+  [el.clientName, el.clientTeam, el.clientMemo, el.clientMonthMemo].forEach((input) => {
+    input.addEventListener("input", () => syncPersonInput("client"));
+    input.addEventListener("change", () => {
+      syncPersonInput("client");
+      renderSelects();
+    });
+  });
   document.querySelector("#exportCsv").addEventListener("click", exportCsv);
   document.querySelector("#printPage").addEventListener("click", () => window.print());
   document.querySelector("#addTeam").addEventListener("click", () => {
