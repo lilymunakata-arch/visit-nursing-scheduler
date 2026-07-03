@@ -153,16 +153,33 @@ function stateApiPath() {
 
 async function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) state = { ...structuredClone(sampleState), ...JSON.parse(saved) };
+  if (saved) state = normalizeState({ ...structuredClone(sampleState), ...JSON.parse(saved) });
   if (canUseSharedServer()) {
     try {
       const response = await fetch(stateApiPath(), { cache: "no-store" });
-      if (response.ok) state = { ...structuredClone(sampleState), ...await response.json() };
+      if (response.ok) state = normalizeState({ ...structuredClone(sampleState), ...await response.json() });
     } catch {
       showToast("共有データの読み込みに失敗しました");
     }
   }
   persist();
+}
+
+function normalizeState(nextState) {
+  if (!nextState.month) nextState.month = sampleState.month;
+  if (!nextState.selectedDate) nextState.selectedDate = sampleState.selectedDate;
+  if (!Array.isArray(nextState.teams) || nextState.teams.length === 0) nextState.teams = structuredClone(sampleState.teams);
+  if (!Array.isArray(nextState.staff) || nextState.staff.length === 0) nextState.staff = structuredClone(sampleState.staff);
+  if (!Array.isArray(nextState.clients) || nextState.clients.length === 0) nextState.clients = structuredClone(sampleState.clients);
+  nextState.staffSlots ||= {};
+  nextState.clientSlots ||= {};
+  nextState.staffMonthMemos ||= {};
+  nextState.clientMonthMemos ||= {};
+  nextState.clientMarks ||= {};
+  nextState.adminTeamFilter ||= "all";
+  nextState.activeStaffId ||= "new";
+  nextState.activeClientId ||= "new";
+  return nextState;
 }
 
 function persist() {

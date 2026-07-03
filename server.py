@@ -71,6 +71,8 @@ def is_valid(role, token):
 
 
 def state_for_role(role, state):
+    if not state.get("month"):
+        return {}
     if role == "admin":
         return state
     base = {
