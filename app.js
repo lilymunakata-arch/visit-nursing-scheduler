@@ -102,6 +102,7 @@ const sampleState = {
 
 let state = structuredClone(sampleState);
 let saveTimer;
+let isLoaded = false;
 
 const el = {
   tabs: document.querySelectorAll(".tab"),
@@ -157,12 +158,18 @@ async function load() {
   if (canUseSharedServer()) {
     try {
       const response = await fetch(stateApiPath(), { cache: "no-store" });
-      if (response.ok) state = normalizeState({ ...structuredClone(sampleState), ...await response.json() });
+      if (response.ok) {
+        const remoteState = await response.json();
+        if (hasSavedData(remoteState)) {
+          state = normalizeState({ ...structuredClone(sampleState), ...remoteState });
+        }
+      }
     } catch {
       showToast("共有データの読み込みに失敗しました");
     }
   }
-  persist();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  isLoaded = true;
 }
 
 function normalizeState(nextState) {
@@ -179,10 +186,23 @@ function normalizeState(nextState) {
   nextState.adminTeamFilter ||= "all";
   nextState.activeStaffId ||= "new";
   nextState.activeClientId ||= "new";
+  nextState._updatedAt ||= new Date().toISOString();
   return nextState;
 }
 
+function hasSavedData(nextState) {
+  if (!nextState || typeof nextState !== "object") return false;
+  if (!nextState.month) return false;
+  return ["staff", "clients", "staffSlots", "clientSlots", "staffMonthMemos", "clientMonthMemos", "clientMarks"].some((key) => {
+    const value = nextState[key];
+    if (Array.isArray(value)) return value.length > 0;
+    return value && typeof value === "object" && Object.keys(value).length > 0;
+  });
+}
+
 function persist() {
+  if (!isLoaded) return;
+  state._updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   if (!canUseSharedServer()) return;
   window.clearTimeout(saveTimer);
@@ -191,7 +211,11 @@ function persist() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(state)
-    }).catch(() => showToast("共有保存に失敗しました"));
+    })
+      .then((response) => {
+        if (!response.ok) showToast("共有保存に失敗しました");
+      })
+      .catch(() => showToast("共有保存に失敗しました"));
   }, 120);
 }
 
@@ -395,6 +419,15 @@ function updateMonth(direction) {
   render();
 }
 
+function updateSelectedDateByDays(direction) {
+  const next = parseLocalDate(state.selectedDate);
+  next.setDate(next.getDate() + direction);
+  state.selectedDate = localDateString(next);
+  state.month = ym(state.selectedDate);
+  persist();
+  render();
+}
+
 function renderSelects() {
   el.staffSelect.innerHTML = `<option value="new">＋ 新規に入力する</option>${state.staff
     .map((person) => `<option value="${person.id}">${person.name}</option>`)
@@ -492,6 +525,74 @@ function hasClientOk(clientId, date, hour) {
   return state.clientSlots[clientId]?.[date]?.hours?.[hour] === "ok";
 }
 
+function peopleNames(people) {
+  return people.map((person) => person.name).join("、");
+}
+
+function availabilityCandidatesForDate(date, staffList, clientList) {
+  return hours.map((hour) => {
+    const staff = staffList.filter((person) => state.staffSlots[person.id]?.[date]?.hours?.[hour] === "ok");
+    const clients = clientList.filter((client) => state.clientSlots[client.id]?.[date]?.hours?.[hour] === "ok");
+    return { date, hour, staff, clients };
+  }).filter((slot) => slot.staff.length > 0 && slot.clients.length > 0);
+}
+
+function renderCandidatePickup(staffForView, clientsForView) {
+  const candidates = availabilityCandidatesForDate(state.selectedDate, staffForView, clientsForView);
+  const dates = monthDates().filter((date) => ym(date) === state.month);
+  const monthCandidates = dates.flatMap((date) => availabilityCandidatesForDate(date, staffForView, clientsForView));
+  const selectedRows = candidates.map((slot) => `
+    <div class="candidate-row">
+      <div class="candidate-time">${slot.hour}:00-${slot.hour + 1}:00</div>
+      <div>
+        <strong>利用者</strong>
+        <span>${peopleNames(slot.clients)}</span>
+      </div>
+      <div>
+        <strong>スタッフ</strong>
+        <span>${peopleNames(slot.staff)}</span>
+      </div>
+    </div>
+  `).join("");
+  const monthRows = monthCandidates.map((slot) => `
+    <button class="candidate-mini-row" type="button" data-match-date="${slot.date}">
+      <span>${dateLabel(slot.date)}</span>
+      <strong>${slot.hour}:00-${slot.hour + 1}:00</strong>
+      <small>利用者 ${slot.clients.length}名 / スタッフ ${slot.staff.length}名</small>
+    </button>
+  `).join("");
+
+  return `
+    <section class="candidate-section">
+      <div class="candidate-head">
+        <div>
+          <h3>訪問候補ピックアップ</h3>
+          <p>勤務可のスタッフと訪問OKの利用者が同じ時間にいる枠を自動表示します。</p>
+        </div>
+        <div class="candidate-date-control">
+          <button class="icon-button" type="button" data-match-day="-1" title="前日">‹</button>
+          <input id="candidateDate" type="date" value="${state.selectedDate}" />
+          <button class="icon-button" type="button" data-match-day="1" title="翌日">›</button>
+        </div>
+      </div>
+      <div class="candidate-grid">
+        <div class="candidate-card">
+          <h4>${dateLabel(state.selectedDate)}の候補</h4>
+          <div class="candidate-list">
+            ${selectedRows || `<div class="candidate-empty">この日の候補はありません</div>`}
+          </div>
+        </div>
+        <div class="candidate-card">
+          <h4>${Number(state.month.slice(5, 7))}月の候補一覧 <small>(${monthCandidates.length}枠)</small></h4>
+          <div class="candidate-mini-list">
+            ${monthRows || `<div class="candidate-empty">今月の候補はありません</div>`}
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderSummary() {
   const dates = monthDates().filter((date) => ym(date) === state.month);
   const visibleTeams = state.teams.filter((team) => team !== "未設定");
@@ -554,6 +655,7 @@ function renderSummary() {
     <div class="admin-team-tabs" aria-label="チーム別表示">
       ${teamTabs}
     </div>
+    ${renderCandidatePickup(staffForView, clientsForView)}
     <section class="heat-section">
       <h3>スタッフ 勤務希望一覧 <small>（${staffForView.length}名）</small></h3>
       <div class="heat-table">
@@ -714,6 +816,19 @@ function bind() {
       render();
       return;
     }
+    const dayButton = event.target.closest("[data-match-day]");
+    if (dayButton) {
+      updateSelectedDateByDays(Number(dayButton.dataset.matchDay));
+      return;
+    }
+    const matchDateButton = event.target.closest("[data-match-date]");
+    if (matchDateButton) {
+      state.selectedDate = matchDateButton.dataset.matchDate;
+      state.month = ym(state.selectedDate);
+      persist();
+      render();
+      return;
+    }
     const button = event.target.closest("[data-open-input]");
     if (!button) return;
     if (button.dataset.openInput === "staff") {
@@ -727,10 +842,19 @@ function bind() {
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  el.summaryTable.addEventListener("change", (event) => {
+    if (event.target.id !== "candidateDate") return;
+    state.selectedDate = event.target.value;
+    state.month = ym(state.selectedDate);
+    persist();
+    render();
+  });
   document.querySelector("#prevMonthStaff").addEventListener("click", () => updateMonth(-1));
   document.querySelector("#nextMonthStaff").addEventListener("click", () => updateMonth(1));
   document.querySelector("#prevMonthClient").addEventListener("click", () => updateMonth(-1));
   document.querySelector("#nextMonthClient").addEventListener("click", () => updateMonth(1));
+  document.querySelector("#prevMonthSummary").addEventListener("click", () => updateMonth(-1));
+  document.querySelector("#nextMonthSummary").addEventListener("click", () => updateMonth(1));
   document.querySelectorAll(".calendar").forEach((calendar) => {
     calendar.addEventListener("click", (event) => {
       const cell = event.target.closest(".day-cell");

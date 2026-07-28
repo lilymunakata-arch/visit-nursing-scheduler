@@ -158,7 +158,11 @@
         <div class="admin-head">
           <div>
             <p class="subhead">管理者ビュー</p>
-            <h2 id="summaryMonthLabel"></h2>
+            <div class="month-nav summary-month-nav">
+              <button id="prevMonthSummary" class="icon-button" type="button" title="前月">‹</button>
+              <h2 id="summaryMonthLabel"></h2>
+              <button id="nextMonthSummary" class="icon-button" type="button" title="翌月">›</button>
+            </div>
           </div>
           <div class="admin-actions">
             <button id="exportCsv" class="ghost-button" type="button">CSV出力</button>
